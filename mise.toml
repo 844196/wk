@@ -1,7 +1,7 @@
 min_version = "2026.10.17"
 
 [tools]
-bun = '1.4.4'
+bun = '1.4.5'
 biome = '2.5.15'
 lefthook = "2.0.15"
 "github:convco/convco" = "0.6.2"
