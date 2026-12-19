@@ -70,6 +70,42 @@ jobs:
       - name: Run e2e
         run: mise run e2e
 
+  # The release builds each target on its own runner (`--aot` can't cross-compile), and the e2e suite
+  # only covers linux-x64. This builds the same matrix as release.yaml so that a change which breaks
+  # another target shows up before a tag is pushed.
+  build:
+    name: Build (${{ matrix.platform }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux-x64
+            runner: ubuntu-24.04
+          - platform: linux-arm64
+            runner: ubuntu-24.04-arm
+          - platform: darwin-x64
+            runner: macos-15-intel
+          - platform: darwin-arm64
+            runner: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup project
+        uses: $/.github/actions/setup-project
+
+      - name: Run build
+        run: mise run build bun-${{ matrix.platform }}
+
+      - name: Run smoke test
+        run: mise run smoke
+
   # The commit-msg hook doesn't see commits made outside a local clone, such as Dependabot's. Only the
   # PR's own commits are checked: most of the older history uses gitmoji and would never pass.
   commit-message:
