@@ -23,11 +23,12 @@ mkfifo "$work/stdin"
 case "$(uname -s)" in
   Darwin) script -q /dev/null bash -c "$command" ;;
   *) SHELL=/bin/bash script -qec "$command" /dev/null ;;
-esac <>"$work/stdin" >/dev/null 2>&1 || true
+esac <>"$work/stdin" >"$work/script.log" 2>&1 || script_status=$?
 
 status="$(cat "$work/status" 2>/dev/null || echo 'none')"
 if [[ "$status" != 0 ]]; then
-  echo "wk run exited with ${status}" >&2
+  echo "wk run exited with ${status} (script(1) exited with ${script_status:-0}). script(1) printed:" >&2
+  od -c "$work/script.log" >&2
   exit 1
 fi
 if ! printf '\t\tgit push\n' | cmp -s - "$work/stdout"; then
