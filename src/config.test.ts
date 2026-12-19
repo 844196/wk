@@ -13,7 +13,7 @@ import {
   summarize,
 } from './config.ts'
 import { ConfigError } from './errors.ts'
-import { type Binding, defaultContext, parseFile } from './schema.ts'
+import { type Binding, type ConfigFile, defaultContext, parseFile } from './schema.ts'
 
 let dir: string
 beforeEach(() => {
@@ -47,7 +47,7 @@ const command = (key: string, buffer = key): Binding => ({ key, type: 'command',
 const group = (key: string, bindings: Binding[]): Binding => ({ key, type: 'bindings', desc: key, bindings })
 const keys = (bindings: Binding[]) => bindings.map((b) => b.key)
 
-const FALLBACK = { bindings: [command('fallback')] }
+const FALLBACK: ConfigFile = { bindings: [command('fallback')] }
 
 describe('summarize', () => {
   test.each([
