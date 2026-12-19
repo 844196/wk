@@ -34,15 +34,21 @@ run = 'bun --bun vitest run'
 description = 'Run the unit and integration tests in watch mode'
 run = 'bun --bun vitest'
 
+# `--aot` compiles to machine code and only builds for the platform it runs on, so
+# <target> has to match the host: Bun stops with an error otherwise.
 [tasks.build]
-description = 'Compile wk for a Bun target (e.g. bun-linux-x64) into dist/wk'
+description = 'Compile wk ahead of time for the host target (e.g. bun-linux-x64) into dist/wk'
 usage = 'arg "<target>"'
 run = '''
-bun build --compile --minify --target="${usage_target:?}" \
+bun build --compile --aot --trim --minify --target="${usage_target:?}" \
   --define BUILD_VERSION="\"${BUILD_VERSION:-unknown}\"" \
   --define BUILD_TIME="\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"" \
   --outfile dist/wk src/wk.ts
 '''
+
+[tasks.smoke]
+description = 'Run dist/wk once through each subcommand'
+run = './scripts/smoke.sh'
 
 [tasks.'generate:schemas']
 description = 'Generate the distributable JSON Schemas from src/schema.ts'

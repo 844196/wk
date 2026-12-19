@@ -15,18 +15,23 @@ concurrency:
 
 jobs:
   build:
-    name: Build
-    runs-on: ubuntu-24.04
+    name: Build (${{ matrix.platform }})
+    # `--aot` can't cross-compile, so each target is built on a runner of its own platform.
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
     permissions:
       contents: read
     strategy:
       matrix:
-        platform:
-          - linux-x64
-          - linux-arm64
-          - darwin-x64
-          - darwin-arm64
+        include:
+          - platform: linux-x64
+            runner: ubuntu-24.04
+          - platform: linux-arm64
+            runner: ubuntu-24.04-arm
+          - platform: darwin-x64
+            runner: macos-15-intel
+          - platform: darwin-arm64
+            runner: macos-15
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
@@ -40,6 +45,9 @@ jobs:
         run: mise run build bun-${{ matrix.platform }}
         env:
           BUILD_VERSION: ${{ github.ref_name }}
+
+      - name: Run smoke test
+        run: mise run smoke
 
       - name: Make tarball
         run: mise run dist wk-${{ matrix.platform }}
