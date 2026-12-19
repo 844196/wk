@@ -13,17 +13,23 @@ trap 'rm -rf "$work"' EXIT
 "$wk" --version
 "$wk" init | grep -q '^_wk_widget()'
 
-# `wk run` opens /dev/tty, so script(1) supplies a pty. Its stdin is a FIFO held
-# open read-write: at EOF script(1) would type ^D into the pty, and wk would read
-# it as a key. `--up-one-line false` keeps wk from asking the pty for the cursor
-# position, which nothing would answer.
+# `wk run` opens /dev/tty, so script(1) supplies a pty. `--up-one-line false`
+# keeps wk from asking the pty for the cursor position, which nothing would
+# answer, and `--inputs` names a whole chord, so wk never waits for a key.
 command=$(printf '%q ' "$wk" run --config e2e/fixtures/widget.yaml --up-one-line false --inputs 'g p')
 command+=$(printf '>%q; printf %%s "$?" >%q' "$work/stdout" "$work/status")
-mkfifo "$work/stdin"
 case "$(uname -s)" in
-  Darwin) script -q /dev/null bash -c "$command" ;;
-  *) SHELL=/bin/bash script -qec "$command" /dev/null ;;
-esac <>"$work/stdin" >"$work/script.log" 2>&1 || script_status=$?
+  # macOS's script(1) gives up on a FIFO as stdin ("tcgetattr/ioctl: Operation
+  # not supported on socket"). It writes ^D into the pty at EOF only while the
+  # pty is in canonical mode, and wk reads no key here anyway.
+  Darwin) script -q /dev/null bash -c "$command" </dev/null ;;
+  # util-linux's script(1) writes ^D into the pty at EOF, so its stdin is a FIFO
+  # held open read-write, which never reaches EOF (as in e2e/helpers/common.bash).
+  *)
+    mkfifo "$work/stdin"
+    SHELL=/bin/bash script -qec "$command" /dev/null <>"$work/stdin"
+    ;;
+esac >"$work/script.log" 2>&1 || script_status=$?
 
 status="$(cat "$work/status" 2>/dev/null || echo 'none')"
 if [[ "$status" != 0 ]]; then
